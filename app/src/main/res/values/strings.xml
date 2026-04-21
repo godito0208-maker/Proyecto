@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Crusaders</string>
+
+    <string name="welcome_title">Crusaders Games</string>
+    <string name="welcome_subtitle">Tu arsenal de videojuegos listo</string>
+    <string name="btn_enter_catalog">Entrar</string>
+    <string name="logo_description">Logo de la app</string>
+
+    <string name="catalog_title">Catálogo de Juegos</string>
+
+    <string name="login_title">Iniciar Sesión</string>
+    <string name="email_label">Correo electrónico</string>
+    <string name="password_label">Contraseña</string>
+    <string name="btn_login">Ingresar</string>
+    <string name="no_account_text">¿No tienes cuenta? Regístrate aquí</string>
+
+    <string name="register_title">Crear Cuenta</string>
+    <string name="name_label">Nombre completo</string>
+    <string name="confirm_password_label">Confirmar contraseña</string>
+    <string name="btn_register">Registrarse</string>
+    <string name="already_have_account_text">¿Ya tienes cuenta? Inicia sesión</string>
+
+    <string name="cart_title">Mi Arsenal (Carrito)</string>
+    <string name="total_label">Total:</string>
+    <string name="btn_checkout">Proceder al Pago</string>
+    <string name="empty_cart">Tu carrito está vacío</string>
+
+    <string name="profile_title">Mi Perfil</string>
+    <string name="save_changes">Guardar Cambios</string>
+    <string name="profile_updated">Perfil actualizado</string>
+    <string name="btn_logout">Cerrar Sesión</string>
+</resources>

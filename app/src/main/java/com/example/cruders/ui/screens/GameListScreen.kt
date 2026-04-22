@@ -25,6 +25,7 @@ import com.example.cruders.datos.Datos
 import com.example.cruders.R
 import androidx.compose.material.icons.filled.List
 import androidx.compose.runtime.*
+import androidx.compose.ui.text.style.TextOverflow
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,14 +126,14 @@ fun GameListScreen(
 
 @Composable
 fun GameCard(game: Game, onClick: () -> Unit) {
-    Card(
+    ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(250.dp)
+            .height(260.dp) // Le damos un poquito más de altura
             .clickable { onClick() },
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 6.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-// ... el resto de tu GameCard se queda igualito
         Column {
             Image(
                 painter = painterResource(id = game.imageRes),
@@ -140,20 +141,29 @@ fun GameCard(game: Game, onClick: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f) // Esto hace que la imagen tome todo el espacio disponible arriba
             )
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = game.title,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis // Pone "..." si el título es muy largo
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                // Mostramos la categoría (Físico/Digital) en pequeño
+                Text(
+                    text = game.category,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "$${game.price} MXN",
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp
                 )
             }
         }

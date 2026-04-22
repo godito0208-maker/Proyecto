@@ -1,32 +1,50 @@
 package com.example.cruders.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cruders.R
-import com.example.cruders.datos.Datos
-import com.example.cruders.modelo.Game
+import com.example.cruders.database.CartEntity
+import com.example.cruders.viewmodel.CartViewModel
+import com.example.cruders.viewmodel.UserViewModel // Asegúrate de importar esto arriba
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CartScreen(onNavigateBack: () -> Unit) {
-    val cartItems = Datos.cartList
-    // Calculamos la suma de los precios de los juegos en el carrito
-    val totalAmount = cartItems.sumOf { it.price }
+fun CartScreen(
+    onNavigateBack: () -> Unit,
+    cartViewModel: CartViewModel = viewModel(),
+    userViewModel: UserViewModel = viewModel() // <--- ¡AGREGA ESTA LÍNEA!
+) {
+    val context = LocalContext.current
+
+    // Observamos la lista de la base de datos en tiempo real
+    val cartItems by cartViewModel.cartItems.collectAsState()
+
+    // Calculamos el total usando los precios finales guardados en Room
+    val totalAmount = cartItems.sumOf { it.finalPrice }
 
     Scaffold(
         topBar = {
@@ -39,7 +57,6 @@ fun CartScreen(onNavigateBack: () -> Unit) {
                 }
             )
         },
-        // Una barra inferior fija para mostrar el total y el botón de pagar
         bottomBar = {
             BottomAppBar(
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -59,7 +76,32 @@ fun CartScreen(onNavigateBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    Button(onClick = { /* Futura lógica de pago */ }) {
+                    Button(
+                        onClick = {
+                            if (cartItems.isNotEmpty()) {
+
+                                val tieneDigitales = cartItems.any { it.format == "Digital" }
+
+                                cartItems.forEach { item ->
+                                    if (item.format == "Digital") {
+                                        userViewModel.generateAndSaveCode(item.title)
+                                    }
+                                }
+
+                                if (tieneDigitales) {
+                                    android.widget.Toast.makeText(context, "¡Compra exitosa! Revisa tus códigos en tu perfil", android.widget.Toast.LENGTH_LONG).show()
+                                } else {
+                                    android.widget.Toast.makeText(context, "¡Compra exitosa! Preparando tu envío físico", android.widget.Toast.LENGTH_LONG).show()
+                                }
+
+                                cartViewModel.clearCart()
+                                onNavigateBack()
+
+                            } else {
+                                android.widget.Toast.makeText(context, "El carrito está vacío", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    ) {
                         Text(stringResource(id = R.string.btn_checkout))
                     }
                 }
@@ -75,50 +117,78 @@ fun CartScreen(onNavigateBack: () -> Unit) {
         ) {
             item { Spacer(modifier = Modifier.height(8.dp)) }
 
-            items(cartItems) { game ->
-                CartItemCard(game = game)
+            // Usamos los items de la base de datos
+            items(cartItems) { item ->
+                CartItemCard(
+                    cartItem = item,
+                    onRemove = { cartViewModel.removeFromCart(item) }
+                )
+            }
+
+            if (cartItems.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("No hay productos en el carrito", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
 }
 
-// El diseño de cada fila del carrito
 @Composable
-fun CartItemCard(game: Game) {
-    Card(
+fun CartItemCard(
+    cartItem: CartEntity,
+    onRemove: () -> Unit
+) {
+    ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(100.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .height(110.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Image(
-                painter = painterResource(id = game.imageRes),
-                contentDescription = game.title,
+                painter = painterResource(id = cartItem.imageRes),
+                contentDescription = cartItem.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(100.dp)
+                    .size(90.dp)
+                    .clip(RoundedCornerShape(8.dp))
             )
+
             Spacer(modifier = Modifier.width(16.dp))
-            Column {
+
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = game.title,
+                    text = cartItem.title,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "$${game.price} MXN",
+                    text = "${cartItem.format} | ${cartItem.platform}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "$${cartItem.finalPrice} MXN",
                     color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Eliminar",
+                    tint = MaterialTheme.colorScheme.error
                 )
             }
         }
     }
-}
-
-@Preview
-@Composable
-private fun CartScreenPreview(){
-    CartScreen {  }
 }

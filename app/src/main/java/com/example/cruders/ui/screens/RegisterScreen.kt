@@ -1,5 +1,6 @@
 package com.example.cruders.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,17 +16,23 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cruders.datos.Datos
+import com.example.cruders.viewmodel.UserViewModel
 
 @Composable
 fun RegisterScreen(
     onRegisterSuccess: () -> Unit,
+    userViewModel: UserViewModel = viewModel(),
     onNavigateToLogin: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         // CAPA 1: Imagen
@@ -36,10 +43,8 @@ fun RegisterScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // CAPA 2: Filtro oscuro (un poco más oscuro para que no moleste al leer)
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)))
 
-        // CAPA 3: Tu formulario de Registro
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -56,7 +61,6 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // ... (Tus 4 OutlinedTextFields originales van aquí exactamente igual) ...
             OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(id = R.string.name_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(stringResource(id = R.string.email_label)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -68,14 +72,26 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             Button(
-                onClick = onRegisterSuccess,
+                onClick = {
+                    if (name.isBlank() || email.isBlank() || password.isBlank()) {
+                        Toast.makeText(context, "Llena todos los campos", Toast.LENGTH_SHORT).show()
+                    } else if (password != confirmPassword) {
+                        Toast.makeText(context, "Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
+                    } else {
+                        userViewModel.saveUserProfile(name, email, password, null, null)
+                        Toast.makeText(context, "Cuenta creada en Crusaders", Toast.LENGTH_SHORT).show()
+                        onRegisterSuccess()
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text(text = stringResource(id = R.string.btn_register), fontSize = 18.sp)
+                Text(text = stringResource(id = R.string.btn_register))
             }
+
             Spacer(modifier = Modifier.height(16.dp))
+
             TextButton(onClick = onNavigateToLogin) {
-                Text(text = stringResource(id = R.string.already_have_account_text), color = Color.White)
+                Text(text = "¿Ya tienes cuenta? Inicia sesión", color = Color.White)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.cruders.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,13 +17,21 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cruders.viewmodel.UserViewModel
 
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
+    userViewModel: UserViewModel = viewModel(),
     onNavigateToRegister: () -> Unit
+
 ) {
+    val context = LocalContext.current
+    val userEntity by userViewModel.user.collectAsState()
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
@@ -72,19 +81,27 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(32.dp))
             Button(
-                onClick = onLoginSuccess,
+                onClick = {
+                    if (userEntity == null) {
+                        Toast.makeText(context, "No hay usuarios registrados", Toast.LENGTH_SHORT).show()
+                    } else if (email == userEntity!!.email && password == userEntity!!.password) {
+                        Toast.makeText(context, "¡Bienvenido de nuevo!", Toast.LENGTH_SHORT).show()
+                        onLoginSuccess()
+                    } else {
+                        Toast.makeText(context, "Correo o contraseña incorrectos", Toast.LENGTH_SHORT).show()
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text(text = stringResource(id = R.string.btn_login), fontSize = 18.sp)
+                Text(text = stringResource(id = R.string.btn_login))
             }
+        }
             Spacer(modifier = Modifier.height(16.dp))
             TextButton(onClick = onNavigateToRegister) {
-                // Forzamos el color blanco para el texto del botón
                 Text(text = stringResource(id = R.string.no_account_text), color = Color.White)
             }
         }
     }
-}
 
 @Preview
 @Composable

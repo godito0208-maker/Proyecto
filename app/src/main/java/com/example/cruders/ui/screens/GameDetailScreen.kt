@@ -21,19 +21,26 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cruders.datos.CartItem
+import com.example.cruders.datos.Datos
 import com.example.cruders.modelo.Game
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cruders.viewmodel.CartViewModel
+import com.example.cruders.database.CartEntity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameDetailScreen(
     game: Game,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    cartViewModel: CartViewModel = viewModel()
 ) {
     val context = LocalContext.current
 
     // Variables para guardar lo que elija el usuario
     var selectedFormat by remember { mutableStateOf(game.category) }
     var selectedPlatform by remember { mutableStateOf("PS5") }
+    val precioFinal = if (selectedFormat == "Digital") game.price - 150.0 else game.price
 
     val platforms = listOf("PS5", "Xbox Series X", "Switch", "PC")
     val formats = listOf("Físico", "Digital")
@@ -53,14 +60,27 @@ fun GameDetailScreen(
             BottomAppBar(containerColor = MaterialTheme.colorScheme.background) {
                 Button(
                     onClick = {
-                        Toast.makeText(context, "${game.title} agregado al carrito", Toast.LENGTH_SHORT).show()
-                        onNavigateBack() // Regresa al catálogo después de agregarlo
+
+                        val nuevoItem = CartEntity(
+                            gameId = game.id,
+                            title = game.title,
+                            imageRes = game.imageRes,
+                            format = selectedFormat,
+                            platform = selectedPlatform,
+                            finalPrice = precioFinal
+                        )
+                        cartViewModel.addToCart(nuevoItem)
+
+                        android.widget.Toast.makeText(context, "${game.title} ($selectedPlatform) agregado", android.widget.Toast.LENGTH_SHORT).show()
+                        onNavigateBack()
                     },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp)
                 ) {
                     Icon(Icons.Filled.ShoppingCart, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Agregar al carrito - $${game.price} MXN", fontSize = 18.sp)
+
+
+                    Text("Agregar al carrito - $${precioFinal} MXN", fontSize = 18.sp)
                 }
             }
         }
@@ -91,7 +111,7 @@ fun GameDetailScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "$${game.price} MXN",
+                    text = "$${precioFinal} MXN",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
